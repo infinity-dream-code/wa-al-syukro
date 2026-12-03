@@ -41,7 +41,7 @@ class NotifikasiWhatsappGajiController extends Controller
 
             $pesan = <<<EOD
             GAJI GURU TSANAWIYAH
-            BCAS AL SYUKRO
+            AL SYUKRO
 
             No: {$row[0]}
             Nama: {$nama}
@@ -104,7 +104,7 @@ class NotifikasiWhatsappGajiController extends Controller
             $formatTanggal = Carbon::now()->translatedFormat("d F Y");
             $pesan = <<<EOD
             GAJI GURU TETAP PERSYARIKATAN
-            BCAS AL SYUKRO
+            AL SYUKRO
 
             No: {$row[0]}
             Nama: {$nama}
