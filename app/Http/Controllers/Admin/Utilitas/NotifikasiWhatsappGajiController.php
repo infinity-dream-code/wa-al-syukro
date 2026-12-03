@@ -41,7 +41,7 @@ class NotifikasiWhatsappGajiController extends Controller
 
             $pesan = <<<EOD
             GAJI GURU TSANAWIYAH
-            BATAM HIDAYATULLAH
+            BCAS AL SYUKRO
 
             No: {$row[0]}
             Nama: {$nama}
@@ -75,7 +75,7 @@ class NotifikasiWhatsappGajiController extends Controller
                Jumlah                   : Rp {$row[24]}
             Jumlah Bersih               : Rp {$row[25]}
 
-                    Batam, {$formatTanggal}
+                    Tangerang Selatan, {$formatTanggal}
             Semoga menjadi rezeqi yang barokah, Aamiin.
             EOD;
 
@@ -104,7 +104,7 @@ class NotifikasiWhatsappGajiController extends Controller
             $formatTanggal = Carbon::now()->translatedFormat("d F Y");
             $pesan = <<<EOD
             GAJI GURU TETAP PERSYARIKATAN
-            BATAM HIDAYATULLAH
+            BCAS AL SYUKRO
 
             No: {$row[0]}
             Nama: {$nama}
@@ -146,7 +146,7 @@ class NotifikasiWhatsappGajiController extends Controller
                 Jumlah     : Rp {$row[33]}
             Jumlah Bersih  : Rp {$row[34]}
 
-                    Batam, {$formatTanggal}
+                    Tangerang Selatan, {$formatTanggal}
             Semoga menjadi rezeqi yang barokah, Aamiin.
             EOD;
 
@@ -168,7 +168,7 @@ class NotifikasiWhatsappGajiController extends Controller
 
         $payload['phone_no'] = $nomor;
         $payload['message'] = $pesan;
-        $nasabah = "sulaiman_al_fauzan";
+        $nasabah = "al_syukro";
 
         $log = new LogModel();
         $log->user_id = Auth::user()->id;

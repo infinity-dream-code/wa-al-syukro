@@ -189,7 +189,7 @@ class LogWhatsappController extends Controller
             ->whereNotIn('status', ['200', '2'])
             ->get();
 
-        $nasabah = 'sulaiman_al_fauzan';
+        $nasabah = 'al_syukro';
 
         if ($data) {
             $ForUpdate = $data->pluck('log_id')

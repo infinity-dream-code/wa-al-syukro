@@ -266,7 +266,7 @@ class NotifikasiWhatsappController extends Controller
         $log->status = "kirim whatsapp";
         $log->save();
 
-        $nasabah = "sulaiman_al_fauzan";
+        $nasabah = "al_syukro";
         foreach ($siswas as $siswa) {
             try {
                 if ($siswa['NO_WA'] != null) {

@@ -368,7 +368,7 @@ class NotifikasiWhatsappTagihanController extends Controller
         $log->status = "kirim whatsapp";
         $log->save();
 
-        $nasabah = "sulaiman_al_fauzan";
+        $nasabah = "al_syukro";
         $pesan = "Pesan Whatsapp sedang dalam proses pengiriman!";
 
         foreach ($siswas as $siswa) {
