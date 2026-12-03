@@ -43,8 +43,8 @@ class DatabaseSeeder extends Seeder
 
         $user = User::factory()->create([
             'username' => 'admin',
-            'name' => 'Example admin user',
-            'email' => 'admin@amarta.com',
+            'name' => 'Admin Al Syukro',
+            'email' => 'admin@al-syukro.smartpayment.co.id',
             'password' => bcrypt('qwerty')
         ]);
         $user->assignRole($adminRole);
