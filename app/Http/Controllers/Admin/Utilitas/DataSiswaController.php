@@ -2,21 +2,12 @@
 
 namespace App\Http\Controllers\Admin\Utilitas;
 
+use App\Helpers\VirtualAccountHelper;
 use App\Http\Controllers\Controller;
-use App\Models\LogWhatsappsModel;
-use App\Models\master_data\mst_kelas;
-use App\Models\master_data\mst_post;
-use App\Models\master_data\mst_siswa;
-use App\Models\master_data\mst_thn_aka;
 use App\Models\MstKelasModel;
 use App\Models\MstThnAkaModel;
-use App\Models\no;
-use App\Models\scctbill;
-use App\Models\ScctBillDetailModel;
-use App\Models\ScctBillModel;
 use App\Models\ScctcustModel;
 use App\Models\UAkunModel;
-use App\Models\ValidationMessage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Exception;
@@ -187,7 +178,14 @@ class DataSiswaController extends Controller
             ->get()
             ->map(function ($item, $index) use ($start) {
                 $item->no = $start + $index + 1;
-                $item->NOVA = config('app.nova') . $item->NOCUST;
+
+                $nis = trim((string) ($item->NOCUST ?? ''));
+                if ($nis === '' || $nis === '-') {
+                    $nis = trim((string) ($item->NUM2ND ?? ''));
+                }
+                $item->NOCUST = ($nis === '' || $nis === '-') ? '-' : $nis;
+                $item->NOVA = VirtualAccountHelper::format($item->NOCUST === '-' ? null : $item->NOCUST);
+
                 $item->KELAS = $item->DESC02 . "-" . $item->DESC03 . " " . $item->CODE02;
                 $custId = $item->CUSTID ?? $item->id ?? null;
                 $item->item_id = $custId ? Crypt::encrypt($custId) : null;
