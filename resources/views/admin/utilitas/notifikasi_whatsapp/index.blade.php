@@ -3,6 +3,65 @@
     <link rel="stylesheet" href="{{asset('main/libs/select2/select2.css')}}">
     <link rel="stylesheet" href="{{asset('main/libs/datatables-bs5/datatables.bootstrap5.css')}}">
     <link rel="stylesheet" href="{{asset('main/libs/datatables-responsive-bs5/responsive.bootstrap5.css')}}">
+    <style>
+        #table-siswa {
+            width: 100% !important;
+            table-layout: fixed;
+        }
+
+        #table-siswa th,
+        #table-siswa td {
+            vertical-align: middle;
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        #table-siswa th:nth-child(1),
+        #table-siswa td:nth-child(1) {
+            width: 48px;
+            text-align: center;
+        }
+
+        #table-siswa th:nth-child(2),
+        #table-siswa td:nth-child(2) {
+            width: 14%;
+        }
+
+        #table-siswa th:nth-child(3),
+        #table-siswa td:nth-child(3) {
+            width: 28%;
+        }
+
+        #table-siswa th:nth-child(4),
+        #table-siswa td:nth-child(4) {
+            width: 12%;
+        }
+
+        #table-siswa th:nth-child(5),
+        #table-siswa td:nth-child(5) {
+            width: 16%;
+        }
+
+        #table-siswa th:nth-child(6),
+        #table-siswa td:nth-child(6) {
+            width: 12%;
+        }
+
+        #table-siswa th:nth-child(7),
+        #table-siswa td:nth-child(7) {
+            width: 18%;
+        }
+
+        .card-siswa .dataTables_wrapper .row {
+            align-items: center;
+            margin-bottom: .75rem;
+        }
+
+        .card-siswa .dataTables_scrollHead table,
+        .card-siswa .dataTables_scrollBody table {
+            width: 100% !important;
+        }
+    </style>
 @endsection
 @section('content')
     <h3 class="page-heading d-flex text-gray-900 fw-bold flex-column justify-content-center my-0">
@@ -117,17 +176,28 @@
                 </button>
             </div>
         </div>
-        <div class="card-body mb-0 pb-0 d-none">
-            <h6 class="card-title">Data Siswa *(Silahkan pilih siswa)</h6>
+        <div class="card-body mb-0 pb-0 d-none card-siswa-title">
+            <h6 class="card-title mb-0">Data Siswa *(Silahkan pilih siswa)</h6>
         </div>
-        <div class="card-datatable table-responsive text-nowrap px-5 card-siswa d-none">
-            <table class="table table-sm table-bordered table-hover"
-                   id="table-siswa">
-                <thead class="table-light">
-                </thead>
-                <tbody>
-                </tbody>
-            </table>
+        <div class="card-body pt-3 card-siswa d-none">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-hover align-middle mb-0"
+                       id="table-siswa" style="width:100%">
+                    <thead class="table-light">
+                    <tr>
+                        <th></th>
+                        <th>NIS</th>
+                        <th>NAMA</th>
+                        <th>UNIT</th>
+                        <th>KELAS</th>
+                        <th>ANGKATAN</th>
+                        <th>NOMOR WHATSAPP</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
         </div>
         <div class="card-body">
             <div class="mb-5">
@@ -157,24 +227,37 @@
     <script src="{{asset('js/datatableCustom/Datatable0-2.js')}}"></script>
 
     <script type="text/javascript">
-        let dataColumns = [];
-        let dataTableInit;
-        let dataUrl = '{{($datasUrl??null)}}';
-        let columnUrl = '{{($columnsUrl??null)}}';
-        let formId = '';
-        let tableId = 'main_table';
         const select2 = $(`[data-control='select2']`);
         const csrfToken = $('meta[name="csrf-token"]').attr('content');
         const createForm = $('#create-form');
         let cardSiswa = $('.card-siswa');
+        let cardSiswaTitle = $('.card-siswa-title');
         let tableSiswa;
+
+        function adjustSiswaTable() {
+            if (!tableSiswa) return;
+            setTimeout(function () {
+                tableSiswa.columns.adjust().draw(false);
+            }, 50);
+        }
+
+        function showSiswaTable() {
+            cardSiswa.removeClass('d-none');
+            cardSiswaTitle.removeClass('d-none');
+            adjustSiswaTable();
+        }
+
+        function hideSiswaTable() {
+            cardSiswa.addClass('d-none');
+            cardSiswaTitle.addClass('d-none');
+        }
 
         function refreshDataTable(newData = []) {
             tableSiswa.rows().deselect();
             tableSiswa.clear();
             tableSiswa.rows.add(newData);
             tableSiswa.draw();
-            // newData.length === 0 ? '' : $('.select-all').prop('checked', true);
+            adjustSiswaTable();
         }
 
         function getSiswa(Per, Angkatan, Kelas, unit, siswa = null) {
@@ -195,19 +278,15 @@
                 },
             }
 
-            console.log("Mengirim data ke server:", ajaxOptions.data);
-
             $.ajax(ajaxOptions).done(function (response) {
-                console.log(response.data);
-
-                refreshDataTable(response.data);
+                refreshDataTable(response.data || []);
             }).fail(function (xhr) {
                 if (xhr.status === 422) {
                     errorAlert('Gagal mendapat data siswa')
                 } else if (xhr.status === 419) {
                     errorAlert('Sesi anda telah habis, Silahkan Login Kembali')
                 } else if (xhr.status === 500) {
-                    errorAlert('Tidak dapat terhubung ke server, Silahkan periksa koneksi internet anda')
+                    errorAlert(xhr.responseJSON?.message || 'Tidak dapat terhubung ke server, Silahkan periksa koneksi internet anda')
                 } else if (xhr.status === 403) {
                     errorAlert('Anda tidak memiliki izin untuk mengakses halaman ini')
                 } else if (xhr.status === 404) {
@@ -269,7 +348,6 @@
             if (select2.length) {
                 select2.each(function () {
                     let $this = $(this);
-                    // select2Focus($this);
                     $this.wrap('<div class="position-relative"></div>').select2({
                         placeholder: 'Select value',
                         dropdownParent: $this.parent()
@@ -308,42 +386,47 @@
             });
 
             $(createForm).on('click', '.button_cari_cari', function (e) {
+                let per = $('#per').val();
                 let kelas = $('#index-kelas').val();
-                if (kelas == '' || kelas == null) {
+                let angkatan = $('#id_thn_aka').val();
+                let unit = $('#unit').val();
+                let cariSiswa = $('#cari_siswa').val();
+
+                if (per === 'kelas' && (kelas == '' || kelas == null)) {
                     e.preventDefault();
                     warningAlert("Silahkan isi filter kelas terlebih dahulu");
                     return;
                 }
-                let per = $('#per').val()
-                let angkatan = $('#id_thn_aka').val()
-                let unit = $('#unit').val()
-                let cariSiswa = $('#cari_siswa').val()
-                console.log(per)
+
+                if (per === 'siswa' && !cariSiswa) {
+                    e.preventDefault();
+                    warningAlert("Silahkan isi NIS / Nama terlebih dahulu");
+                    return;
+                }
+
                 refreshDataTable();
                 if (per === 'siswa' || per === 'kelas') {
-                    cardSiswa.removeClass('d-none');
-                    cardSiswa.prev().removeClass('d-none');
-                    if (angkatan && kelas) {
-                        getSiswa(per, angkatan, kelas, unit, cariSiswa)
-                    }
+                    showSiswaTable();
+                    getSiswa(per, angkatan, kelas, unit, cariSiswa);
                 }
             });
 
             tableSiswa = $('#table-siswa').DataTable({
                 columns: [
-                    {data: 'nis'},
+                    {data: 'nis', orderable: false, searchable: false, className: 'text-center'},
                     {data: 'nis', title: 'NIS'},
                     {data: 'nama', title: 'NAMA'},
-                    {data: 'unit', title: 'Unit'},
-                    {data: 'kelas', title: 'Kelas'},
-                    {data: 'thn_aka', title: 'Angkatan'},
-                    {data: 'nowa', title: 'Nomor Whatsapp'},
+                    {data: 'unit', title: 'UNIT'},
+                    {data: 'kelas', title: 'KELAS'},
+                    {data: 'thn_aka', title: 'ANGKATAN'},
+                    {data: 'nowa', title: 'NOMOR WHATSAPP'},
                 ],
                 columnDefs: [
                     {
                         targets: 0,
                         searchable: false,
                         orderable: false,
+                        width: '48px',
                         render: function (data) {
                             return `<input type="checkbox" class="dt-checkboxes form-check-input" name="siswa[]" value="${data}">`;
                         },
@@ -358,28 +441,24 @@
                     url: 'https://cdn.datatables.net/plug-ins/2.0.6/i18n/id.json',
                     emptyTable: "Tidak ada siswa pada Kelas dan Angkatan yang dipilih"
                 },
+                autoWidth: false,
                 paging: true,
                 serverSide: false,
                 searching: false,
                 lengthMenu: [10, 25, 50, 100],
                 pageLength: 50,
                 info: true,
-                order: [[1, 'desc']],
+                order: [[1, 'asc']],
                 select: {
                     style: 'multi'
                 },
-                scrollY: '500px',
-                scrollX: true,
             });
 
             $(createForm).on('change', '#per', function () {
-                let data = [];
                 if($(this).val() === 'id_thn_aka'){
-                    cardSiswa.addClass('d-none');
-                    cardSiswa.prev().addClass('d-none');
-                }else {
-                    cardSiswa.removeClass('d-none');
-                    cardSiswa.prev().removeClass('d-none');
+                    hideSiswaTable();
+                } else {
+                    showSiswaTable();
                 }
             });
 
@@ -407,8 +486,7 @@
                     document.getElementById(formId).reset();
 
                     refreshDataTable();
-                    cardSiswa.addClass('d-none');
-                    cardSiswa.prev().addClass('d-none');
+                    hideSiswaTable();
                     successAlert(responses.message);
                 }).fail(function (xhr) {
                     if (xhr.status === 422) {
@@ -431,10 +509,9 @@
                     }
                 })
             });
+
+            $(window).on('resize', adjustSiswaTable);
         });
-
-
-
     </script>
 
     {!! ($modalLink??'') !!}
