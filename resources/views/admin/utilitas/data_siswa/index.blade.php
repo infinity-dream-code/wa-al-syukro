@@ -266,20 +266,20 @@
                 }
             });
 
-            if (dataUrl && columnUrl) {
-                getDT(tableId, columnUrl, dataUrl, dataColumns, formId, true);
-                if (formId) {
-                    let filterForm = $(`#${formId}`);
+            if (dtOptions.dataUrl && dtOptions.columnUrl) {
+                getDT(dtOptions);
+                if (dtOptions.formId) {
+                    let filterForm = $(`#${dtOptions.formId}`);
                     filterForm.on('submit', function (e) {
                         e.preventDefault();
-                        dataReFilter(tableId, dataUrl, dataColumns, formId);
+                        dataReFilter(dtOptions.tableId);
                     });
 
                     filterForm.on('reset', function (e) {
                         setTimeout(function () {
-                            dataReFilter(tableId, dataUrl, dataColumns, formId);
+                            dataReFilter(dtOptions.tableId);
 
-                            const select2InForm = select2.filter(`#${formId} [data-control='select2']`);
+                            const select2InForm = select2.filter(`#${dtOptions.formId} [data-control='select2']`);
 
                             if (select2InForm.length) {
                                 select2InForm.each(function () {
@@ -292,7 +292,7 @@
                 }
 
                 $('[data-kt-docs-table-filter="search"]').on('keyup', function (e) {
-                    $(`#${tableId}`).DataTable().search($(this).val()).draw();
+                    $(`#${dtOptions.tableId}`).DataTable().search($(this).val()).draw();
                 });
             }
 

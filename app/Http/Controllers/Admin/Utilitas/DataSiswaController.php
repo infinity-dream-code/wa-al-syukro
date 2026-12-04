@@ -82,18 +82,17 @@ class DataSiswaController extends Controller
 
         $defaultColumn = 'CUSTID';
         $defaultOrder = 'desc';
+        $columnSortOrder = $defaultOrder;
+        $columnName = $defaultColumn;
 
-        if ($request->has('order')) {
+        if ($request->has('order') && is_array($columnName_arr)) {
             $columnIndex_arr = $request->get('order');
-            $columnIndex = $columnIndex_arr[0]['column'];
-            $columnSortOrder = $columnIndex_arr[0]['dir'];
-        } else {
-            $columnIndex = $defaultColumn;
-            $columnSortOrder = $defaultOrder;
+            $columnIndex = $columnIndex_arr[0]['column'] ?? null;
+            $columnSortOrder = $columnIndex_arr[0]['dir'] ?? $defaultOrder;
+            $columnName = $columnName_arr[$columnIndex]['data'] ?? $defaultColumn;
         }
 
-        $columnName = $columnName_arr[$columnIndex]['data'];
-        $searchValue = $search_arr['value'];
+        $searchValue = $search_arr['value'] ?? '';
 
         if (!$columnName || $columnName == 'no') {
             $columnName = $defaultColumn;
@@ -186,11 +185,12 @@ class DataSiswaController extends Controller
             ->skip($start)
             ->take($rowperpage)
             ->get()
-            ->map(function ($item, $index) {
-                $item->no = $index + 1;
-                $item->NOVA = "751001" . $item->NOCUST;
+            ->map(function ($item, $index) use ($start) {
+                $item->no = $start + $index + 1;
+                $item->NOVA = config('app.nova') . $item->NOCUST;
                 $item->KELAS = $item->DESC02 . "-" . $item->DESC03 . " " . $item->CODE02;
-                $item->item_id = Crypt::encrypt($item->id);
+                $custId = $item->CUSTID ?? $item->id ?? null;
+                $item->item_id = $custId ? Crypt::encrypt($custId) : null;
                 unset($item->id);
                 return $item;
             })->toArray();

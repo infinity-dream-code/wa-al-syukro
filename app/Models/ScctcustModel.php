@@ -10,6 +10,8 @@ class ScctcustModel extends Model
 {
     protected $table = 'scctcust';
     protected $connection = 'mysql2';
+    protected $primaryKey = 'CUSTID';
+    public $timestamps = false;
 
     protected $fillable = [
         'NOCUST',
