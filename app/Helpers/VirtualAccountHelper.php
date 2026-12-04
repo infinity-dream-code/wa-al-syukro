@@ -5,10 +5,10 @@ namespace App\Helpers;
 final class VirtualAccountHelper
 {
     /**
-     * Format VA: NOVA + NIS (NIS dipad 16 digit dengan 0 di depan/tengah).
-     * Contoh: nova=96240, nis=12345 => 96240000000000012345
+     * Format VA max 16 digit: NOVA + NIS (NIS dipad 0 di tengah sampai total 16).
+     * Contoh: nova=96240, nis=27284023 => 9624000027284023
      */
-    public static function format(?string $nis, ?string $nova = null): string
+    public static function format(?string $nis, ?string $nova = null, int $maxLength = 16): string
     {
         $nova = (string) ($nova ?? config('app.nova'));
         $nisDigits = preg_replace('/\D+/', '', (string) $nis);
@@ -17,6 +17,11 @@ final class VirtualAccountHelper
             return '-';
         }
 
-        return $nova . str_pad($nisDigits, 16, '0', STR_PAD_LEFT);
+        $nisLength = max($maxLength - strlen($nova), 0);
+        if (strlen($nisDigits) > $nisLength) {
+            $nisDigits = substr($nisDigits, -$nisLength);
+        }
+
+        return $nova . str_pad($nisDigits, $nisLength, '0', STR_PAD_LEFT);
     }
 }
