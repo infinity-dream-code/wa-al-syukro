@@ -151,11 +151,6 @@ class NotifikasiWhatsappController extends Controller
 
     public function sendWa(Request $request)
     {
-        $waduh = explode("-", $request->unit);
-        $jenjang = $waduh[0];
-        $unit = $waduh[1];
-        $kelas = $request->kelas;
-
         set_time_limit(500);
         $per = $request->input("per");
         $pesan = $request->input("pesan")
@@ -170,7 +165,12 @@ class NotifikasiWhatsappController extends Controller
                     "NOCUST",
                     "NO_WA",
                 )
-                    ->where("DESC04", $request->id_thn_aka)
+                    ->when(
+                        $request->id_thn_aka && $request->id_thn_aka !== "all",
+                        function ($query) use ($request) {
+                            return $query->where("DESC04", $request->id_thn_aka);
+                        }
+                    )
                     ->get();
                 if ($siswas->isEmpty()) {
                     return response()->json(
@@ -180,6 +180,18 @@ class NotifikasiWhatsappController extends Controller
                 }
                 break;
             case "kelas":
+                $waduh = explode("-", (string) $request->unit);
+                $jenjang = $waduh[0] ?? null;
+                $unit = $waduh[1] ?? null;
+                $kelas = $request->kelas;
+
+                if (!$jenjang || !$unit || !$kelas || !$request->input("siswa")) {
+                    return response()->json(
+                        ["message" => "Silahkan pilih unit, kelas, dan siswa terlebih dahulu"],
+                        422,
+                    );
+                }
+
                 $siswas = ScctcustModel::where("DESC03", $kelas)
                     ->where("DESC02", $jenjang)
                     ->where("CODE02", $unit)
