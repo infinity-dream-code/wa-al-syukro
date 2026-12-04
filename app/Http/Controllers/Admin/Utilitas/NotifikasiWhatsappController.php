@@ -6,18 +6,13 @@ use App\Helpers\PhoneNumberHelper;
 use App\Http\Controllers\Controller;
 use App\Models\LogModel;
 use App\Models\LogWhatsappsModel;
-use App\Models\master_data\mst_kelas;
-use App\Models\master_data\mst_siswa;
-use App\Models\master_data\mst_thn_aka;
 use App\Models\MstKelasModel;
 use App\Models\MstThnAkaModel;
 use App\Models\ScctcustModel;
 use App\Models\UAkunModel;
-use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class NotifikasiWhatsappController extends Controller
@@ -37,7 +32,6 @@ class NotifikasiWhatsappController extends Controller
         $thn_aka = MstThnAkaModel::where("thn_aka", "!=", null)
             ->orderBy("thn_aka", "desc")
             ->get();
-        // $kelas = MstKelasModel::get();
 
         $kelas = MstKelasModel::select("jenjang", "unit")
             ->distinct()
@@ -50,8 +44,6 @@ class NotifikasiWhatsappController extends Controller
         $data["showTitle"] = $this->showTitle;
         $data["thn_aka"] = $thn_aka;
         $data["kelas"] = $kelas;
-        //    $data['columnsUrl'] = $this->columnsUrl;
-        //    $data['datasUrl'] = $this->datasUrl;
 
         return view("admin.utilitas.notifikasi_whatsapp.index", $data);
     }
@@ -68,7 +60,6 @@ class NotifikasiWhatsappController extends Controller
             $kelas = $request->kelas;
         }
 
-        // dd($kelas, $unit, $jenjang);
         $thn_aka =
             $request->angkatan != "all" ? $request->angkatan ?? null : null;
 
@@ -156,7 +147,8 @@ class NotifikasiWhatsappController extends Controller
         $pesan = $request->input("pesan")
             ? strip_tags($request->input("pesan"))
             : "";
-        $url = "https://api.watzap.id/v1/send_message";
+        $formPesan = str_replace("'", "", (string) $pesan);
+
         switch ($per) {
             case "id_thn_aka":
                 $siswas = ScctcustModel::select(
@@ -256,18 +248,6 @@ class NotifikasiWhatsappController extends Controller
             );
         }
 
-        // $payload = [
-        //     'api_key' => 'AQAKMFACHE5T2CDI',
-        //     'number_key' => 'k6Hp1h9TSlRuo97c',
-        // ];
-        // $payload = [
-        //     'username' => config('database.connections.mysql.username'),
-        //     'password' => config('database.connections.mysql.password'),
-        //     'dbname' => config('database.connections.mysql.database'),
-        //     'method' => 'SEND_SISWA',
-        // ];
-
-//         dd($siswas);
         $log = new LogModel();
         $log->user_id = auth()->check() ? auth()->user()->id : null;
         $log->menu = "Whatsapp notif";
@@ -279,51 +259,50 @@ class NotifikasiWhatsappController extends Controller
         $log->save();
 
         $nasabah = "al_syukro";
+
         foreach ($siswas as $siswa) {
             try {
-                if ($siswa['NO_WA'] != null) {
-                    $NoHP = PhoneNumberHelper::format($siswa['NO_WA']);
-                    try {
-                        $fixPesan = str_replace("'", "", $pesan);
-
-                        $payload["phone_no"] = $NoHP;
-                        $payload["message"] = $fixPesan;
-
-                        $newLog = LogWhatsappsModel::create([
-                            "custid" => $siswa->CUSTID,
-                            "log_id" => $log->id,
-                            "user_id" => Auth::id(),
-                            "status" => 0,
-                            "no_wa" => $NoHP,
-                            "pesan" => $formPesan,
-                            "nama" => $siswa->NMCUST,
-                            "response" => '',
-                        ]);
-
-                        Log::channel('whatsapp')->info('queue manual: enqueue', [
-                            'client' => $nasabah,
-                            'log_whatsapp_id' => $newLog->id,
-                            'phone' => $payload['phone_no'],
-                        ]);
-
-                        $sendData = DB::connection('mysql_wa')
-                            ->select('CALL new_whatsapp_queue(:param1, :param2, :param3, :param4)', [
-                                'param1' => $nasabah,
-                                'param2' => $newLog->id,
-                                'param3' =>  $payload['phone_no'],
-                                'param4' => $payload['message']
-                            ]);
-
-                        Log::channel('whatsapp')->info('queue manual: result', [
-                            'client' => $nasabah,
-                            'log_whatsapp_id' => $newLog->id,
-                            'result' => $sendData,
-                        ]);
-
-                    } catch (Exception $e) {
-                        throw $e;
-                    }
+                $noWa = $siswa->NO_WA ?? null;
+                if (empty($noWa)) {
+                    continue;
                 }
+
+                $NoHP = PhoneNumberHelper::format($noWa);
+                $payload = [
+                    "phone_no" => $NoHP,
+                    "message" => $formPesan,
+                ];
+
+                $newLog = LogWhatsappsModel::create([
+                    "custid" => $siswa->CUSTID,
+                    "log_id" => $log->id,
+                    "user_id" => Auth::id(),
+                    "status" => 0,
+                    "no_wa" => $NoHP,
+                    "pesan" => $formPesan,
+                    "nama" => $siswa->NMCUST,
+                    "response" => '',
+                ]);
+
+                Log::channel('whatsapp')->info('queue manual: enqueue', [
+                    'client' => $nasabah,
+                    'log_whatsapp_id' => $newLog->id,
+                    'phone' => $payload['phone_no'],
+                ]);
+
+                $sendData = DB::connection('mysql_wa')
+                    ->select('CALL new_whatsapp_queue(:param1, :param2, :param3, :param4)', [
+                        'param1' => $nasabah,
+                        'param2' => $newLog->id,
+                        'param3' => $payload['phone_no'],
+                        'param4' => $payload['message'],
+                    ]);
+
+                Log::channel('whatsapp')->info('queue manual: result', [
+                    'client' => $nasabah,
+                    'log_whatsapp_id' => $newLog->id,
+                    'result' => $sendData,
+                ]);
             } catch (\Throwable $e) {
                 return response()->json(
                     ["error" => true, "message" => $e->getMessage()],
